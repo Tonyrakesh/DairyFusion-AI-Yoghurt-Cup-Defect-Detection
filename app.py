@@ -13,9 +13,6 @@ from ultralytics import YOLO
 from sentence_transformers import SentenceTransformer
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
-# -------------------------------------------------------------------------
-# 1. PAGE CONFIGURATION & CLEAN UI STYLING
-# -------------------------------------------------------------------------
 st.set_page_config(
     page_title="DairyFusion AI | Quality Inspection & RAG System",
     page_icon="🥛",
@@ -32,9 +29,6 @@ st.markdown("""
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# -------------------------------------------------------------------------
-# 2. STRUCTURED DEFECT KNOWLEDGE BASE (12 CLASSES)
-# -------------------------------------------------------------------------
 DEFECT_KNOWLEDGE_BASE = [
     {
         "class_id": 0, "class_name": "cup",
