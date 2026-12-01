@@ -257,9 +257,6 @@ def generate_defect_summary(image_name, detections, retrieved_context, use_llm=F
     generated_text = tokenizer.decode(output_ids[0][inputs.input_ids.shape[1]:], skip_special_tokens=True).strip()
     return verdict, generated_text
 
-# -------------------------------------------------------------------------
-# 5. SIDEBAR CONTROLS & MODEL INITIALIZATION
-# -------------------------------------------------------------------------
 st.sidebar.title("⚙️ Inspection Settings")
 weights_path = st.sidebar.text_input("Model Weights (.pt)", value=os.path.join(APP_DIR, "best.pt"))
 conf_thresh = st.sidebar.slider("Confidence Threshold", 0.05, 0.95, 0.25, 0.05)
