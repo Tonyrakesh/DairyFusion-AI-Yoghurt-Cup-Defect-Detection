@@ -269,9 +269,6 @@ use_llm = st.sidebar.checkbox(
 yolo_model = load_yolo_model(weights_path)
 embedder, faiss_index = init_vector_store()
 
-# -------------------------------------------------------------------------
-# 6. MAIN APPLICATION INTERFACE
-# -------------------------------------------------------------------------
 st.title("🥛 DairyFusion AI — Yoghurt Cup Defect Inspection & RAG System")
 st.caption("YOLOv11 Object Detection • FAISS Semantic Vector Search • LLM Quality Assurance Reporting")
 
@@ -282,7 +279,6 @@ tab1, tab2, tab3, tab4 = st.tabs([
     "📈 Model Performance"
 ])
 
-# --- TAB 1: UPLOAD, DETECT, RAG SUMMARY & DOWNLOAD ---
 with tab1:
     col_up, col_samp = st.columns([3, 1])
     with col_up:
