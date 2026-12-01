@@ -118,9 +118,6 @@ DEFECT_KNOWLEDGE_BASE = [
 
 CLASS_NAMES = {item["class_id"]: item["class_name"] for item in DEFECT_KNOWLEDGE_BASE}
 
-# -------------------------------------------------------------------------
-# 3. CACHED MODELS & FAISS VECTOR STORE
-# -------------------------------------------------------------------------
 @st.cache_resource(show_spinner="Loading YOLOv11 Defect Detector...")
 def load_yolo_model(weights_path):
     if os.path.exists(weights_path):
