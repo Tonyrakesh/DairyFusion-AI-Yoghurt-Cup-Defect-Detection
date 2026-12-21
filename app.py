@@ -320,7 +320,7 @@ use_llm = st.sidebar.checkbox("Enable Local LLM Report (Qwen2.5-0.5B)", value=Fa
 yolo_model = load_yolo_model()
 embedder, faiss_index = load_rag_index()
 
-st.title("🥛 DairyFusion AI — Yoghurt Cup Defect Inspection")
+st.subheader("DairyFusion AI — Yoghurt Cup Defect Inspection")
 tab_inspect, tab_metrics, tab_kb = st.tabs(["🔍 Live Inspection", "📊 Model Metrics", "📚 Knowledge Base"])
 
 # ---------------------------------------------------------------------------
