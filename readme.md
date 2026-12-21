@@ -13,7 +13,7 @@ DairyFusion AI integrates **YOLOv11** object detection with a **FAISS-backed RAG
 ## ✨ Key Features
 * **Automated Data Validation & EDA (`DairyFusionAI.ipynb`):** Parses mixed YOLO polygon and bounding-box annotations, verifies image-to-label alignment across train/validation/test splits, and analyzes class distribution, bounding box geometry, and spatial defect heatmaps.
 * **YOLOv11 Transfer Learning:** Fine-tuned YOLOv11 detector with bounding-box-aware data augmentation (`Albumentations`) to localize multiple defects and predict class confidence scores.
-* **RAG-Based Defect Reporting:** Embeds a structured 12-class QA knowledge base using `sentence-transformers/all-MiniLM-L6-v2` into a **FAISS** vector database and uses **Qwen2.5-0.5B-Instruct** (with an instant rule-grounded fallback mode) to generate root-cause explanations and dispositions.
+* **RAG-Based Defect Reporting:** Uses exact class matches for known detector outputs and a **FAISS** semantic fallback for other classes, then uses **Qwen2.5-0.5B-Instruct** (with an instant rule-grounded fallback mode) to generate root-cause explanations and dispositions. PASS/REVIEW/REJECT is derived directly from detected classes and the knowledge base.
 * **Interactive Streamlit Dashboard (`app.py`):** Upload yoghurt cup images, inspect predicted bounding boxes and confidence scores, browse the 12-class knowledge base, explore dataset distributions and model metrics (`Precision`, `Recall`, `F1-Score`, `mAP@50`), and download QA inspection reports (`.md`).
 
 ## 🛠️ Tech Stack

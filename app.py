@@ -12,6 +12,7 @@ from PIL import Image
 from ultralytics import YOLO
 from sentence_transformers import SentenceTransformer
 from transformers import AutoTokenizer, AutoModelForCausalLM
+from inspection_logic import determine_verdict
 
 st.set_page_config(
     page_title="DairyFusion AI | Quality Inspection & RAG System",
@@ -162,8 +163,16 @@ def retrieve_relevant_defects(detections, embedder, index, top_k=1):
 
     retrieved_records = []
     seen_ids = set()
+    records_by_name = {item["class_name"]: item for item in DEFECT_KNOWLEDGE_BASE}
 
     for det in detections:
+        exact_record = records_by_name.get(det["Class"])
+        if exact_record is not None:
+            record = exact_record.copy()
+            record["match_type"] = "Exact class"
+            retrieved_records.append(record)
+            continue
+
         query = (
             f"Quality inspection defect '{det['Class']}' found in {det['Location']} zone. "
             f"Retrieve category, severity level, root cause, and corrective action."
@@ -176,6 +185,7 @@ def retrieve_relevant_defects(detections, embedder, index, top_k=1):
                 seen_ids.add(idx)
                 record = DEFECT_KNOWLEDGE_BASE[idx].copy()
                 record["similarity_score"] = round(float(score), 4)
+                record["match_type"] = "Semantic fallback"
                 retrieved_records.append(record)
 
     return retrieved_records
@@ -183,14 +193,7 @@ def retrieve_relevant_defects(detections, embedder, index, top_k=1):
 def generate_defect_summary(image_name, detections, retrieved_context, use_llm=False):
     """Generates a natural-language QA inspection report via LLM grounded in FAISS context."""
     defects = [d for d in detections if d["Class"] != "cup"]
-    severities = [c["severity"] for c in retrieved_context if c["class_name"] != "cup"]
-
-    if not defects:
-        verdict = "PASS"
-    elif any(s in ["Critical", "High"] for s in severities):
-        verdict = "REJECT"
-    else:
-        verdict = "REVIEW"
+    verdict = determine_verdict(detections, DEFECT_KNOWLEDGE_BASE)
 
     # Instant structured FAISS summary when LLM toggle is turned off (< 0.1s on CPU)
     if not use_llm:
@@ -232,6 +235,7 @@ def generate_defect_summary(image_name, detections, retrieved_context, use_llm=F
                 "You are a Dairy Manufacturing Quality Assurance (QA) Inspector AI. "
                 "Using ONLY the YOLOv11 detections and the retrieved defect knowledge base context provided, "
                 "write a concise, professional natural-language inspection report with three sections:\n"
+                f"The authoritative Quality Verdict is {verdict}; use it exactly and do not recalculate it.\n"
                 "1. **Quality Verdict** (PASS, REVIEW, or REJECT)\n"
                 "2. **Defect Findings & Localization** (what was detected, confidence, and spatial location)\n"
                 "3. **Root Cause & Corrective Action** (strictly grounded in the retrieved context)."
@@ -239,7 +243,11 @@ def generate_defect_summary(image_name, detections, retrieved_context, use_llm=F
         },
         {
             "role": "user",
-            "content": f"Image: {image_name}\n\nYOLOv11 Detections:\n{det_summary}\n\nRetrieved Knowledge Base Context:\n{kb_summary}"
+            "content": (
+                f"Image: {image_name}\n\nAuthoritative Verdict: {verdict}"
+                f"\n\nYOLOv11 Detections:\n{det_summary}"
+                f"\n\nRetrieved Knowledge Base Context:\n{kb_summary}"
+            )
         }
     ]
 
@@ -355,9 +363,12 @@ with tab1:
                 st.info("No detections above current confidence threshold.")
 
             if retrieved_ctx:
-                st.subheader("🔎 FAISS Semantic Search Matches")
-                df_matches = pd.DataFrame(retrieved_ctx)[["class_name", "category", "severity", "similarity_score"]]
-                st.dataframe(df_matches, use_container_width=True, hide_index=True)
+                st.subheader("🔎 Defect Knowledge Matches")
+                df_matches = pd.DataFrame(retrieved_ctx)
+                match_columns = ["class_name", "category", "severity", "match_type"]
+                if "similarity_score" in df_matches.columns:
+                    match_columns.append("similarity_score")
+                st.dataframe(df_matches[match_columns], use_container_width=True, hide_index=True)
 
         with col_right:
             st.subheader("🤖 RAG-Generated Defect Summary")
@@ -372,19 +383,19 @@ with tab1:
             f"## Defect Summary\n{rag_summary}\n\n"
             f"## Raw Detections\n{json.dumps(detections, indent=2)}"
         )
-        # st.download_button(
-        #     label="📥 Download Inspection Summary (.md)",
-        #     data=report_content,
-        #     file_name=f"Inspection_{os.path.splitext(image_name)[0]}.md",
-        #     mime="text/markdown"
-        # )
+        st.download_button(
+            label="📥 Download Inspection Summary (.md)",
+            data=report_content,
+            file_name=f"Inspection_{os.path.splitext(image_name)[0]}.md",
+            mime="text/markdown"
+        )
     else:
         st.info("👆 Upload a yoghurt cup image or select a sample from the dropdown to begin inspection.")
 
 # --- TAB 2: STRUCTURED DEFECT KNOWLEDGE BASE ---
 with tab2:
     st.subheader("📚 Structured 12-Class Yoghurt Defect Knowledge Base")
-    st.caption("Indexed in FAISS using `sentence-transformers/all-MiniLM-L6-v2` embeddings for semantic retrieval.")
+    st.caption("Known detector classes use exact knowledge-base matches; FAISS provides semantic fallback for other classes.")
     st.dataframe(pd.DataFrame(DEFECT_KNOWLEDGE_BASE), use_container_width=True, hide_index=True)
 
 # --- TAB 3: DATASET CLASS DISTRIBUTION ---
