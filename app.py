@@ -321,7 +321,7 @@ yolo_model = load_yolo_model()
 embedder, faiss_index = load_rag_index()
 
 st.subheader("DairyFusion AI — Yoghurt Cup Defect Inspection")
-tab_inspect, tab_metrics, tab_kb = st.tabs(["🔍 Live Inspection", "📊 Model Metrics", "📚 Knowledge Base"])
+tab_inspect, tab_kb = st.tabs(["🔍 Live Inspection", "📚 Knowledge Base"])
 
 # ---------------------------------------------------------------------------
 # TAB 1: LIVE INSPECTION
@@ -400,30 +400,7 @@ with tab_inspect:
         st.error(f"Model weights not found at `{MODEL_PATH}`. Place `best.pt` in the same folder as `app.py`.")
 
 # ---------------------------------------------------------------------------
-# TAB 2: MODEL METRICS
-# ---------------------------------------------------------------------------
-with tab_metrics:
-    if os.path.exists(RESULTS_CSV):
-        df_res = pd.read_csv(RESULTS_CSV)
-        df_res.columns = [c.strip() for c in df_res.columns]
-
-        metric_cols = [c for c in ["metrics/precision(B)", "metrics/recall(B)", "metrics/mAP50(B)", "metrics/mAP50-95(B)"] if c in df_res.columns]
-        if metric_cols:
-            fig = px.line(df_res, x="epoch", y=metric_cols, title="YOLOv11 Validation Metrics Over Epochs")
-            st.plotly_chart(fig, use_container_width=True)
-
-        col_p1, col_p2 = st.columns(2)
-        pr_path = os.path.join(APP_DIR, "BoxPR_curve.png")
-        cm_path = os.path.join(APP_DIR, "confusion_matrix_normalized.png")
-        if os.path.exists(pr_path):
-            col_p1.image(pr_path, caption="Precision-Recall Curve", use_container_width=True)
-        if os.path.exists(cm_path):
-            col_p2.image(cm_path, caption="Normalized Confusion Matrix", use_container_width=True)
-    else:
-        st.info("`results.csv` not found in the app directory.")
-
-# ---------------------------------------------------------------------------
-# TAB 3: KNOWLEDGE BASE
+# TAB 2: KNOWLEDGE BASE
 # ---------------------------------------------------------------------------
 with tab_kb:
     st.subheader("12-Class Dairy QA Knowledge Base")
