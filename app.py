@@ -4,7 +4,6 @@ import faiss
 import torch
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 from datetime import datetime
 from PIL import Image
@@ -31,7 +30,8 @@ st.markdown("""
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(APP_DIR, "best.pt")
-RESULTS_CSV = os.path.join(APP_DIR, "results.csv")
+CONF_THRESHOLD = 0.25  # Fixed optimal threshold based on test set scan
+IMG_SIZE = 960         # Matches YOLOv11m training resolution
 
 # ---------------------------------------------------------------------------
 # 2. ENRICHED 12-CLASS KNOWLEDGE BASE
@@ -314,13 +314,16 @@ def generate_defect_summary(image_name, detections, retrieved_context, use_llm=F
 st.sidebar.title("🥛 DairyFusion AI")
 st.sidebar.caption("YOLOv11 + FAISS RAG Quality Assurance")
 
-conf_threshold = st.sidebar.slider("Confidence Threshold", 0.10, 0.95, 0.25, 0.05)
-use_llm = st.sidebar.checkbox("Enable Local LLM Report (Qwen2.5-0.5B)", value=False, help="Slower on CPU; uncheck for instant rule-grounded RAG reports.")
+use_llm = st.sidebar.checkbox(
+    "Enable Local LLM Report (Qwen2.5-0.5B)",
+    value=False,
+    help="Slower on CPU; uncheck for instant rule-grounded RAG reports."
+)
 
 yolo_model = load_yolo_model()
 embedder, faiss_index = load_rag_index()
 
-st.subheader("DairyFusion AI — Yoghurt Cup Defect Inspection")
+st.title("🥛 DairyFusion AI — Yoghurt Cup Defect Inspection")
 tab_inspect, tab_kb = st.tabs(["🔍 Live Inspection", "📚 Knowledge Base"])
 
 # ---------------------------------------------------------------------------
@@ -331,9 +334,15 @@ with tab_inspect:
 
     if uploaded_file and yolo_model is not None:
         pil_img = Image.open(uploaded_file).convert("RGB")
-        img_np = np.array(pil_img)
+        img_rgb = np.array(pil_img)
+        img_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2BGR)  # Match OpenCV/Colab BGR channel order
 
-        results = yolo_model.predict(img_np, conf=conf_threshold, verbose=False)[0]
+        results = yolo_model.predict(
+            img_bgr,
+            conf=CONF_THRESHOLD,
+            imgsz=IMG_SIZE,
+            verbose=False
+        )[0]
         annotated_bgr = results.plot()
         annotated_rgb = cv2.cvtColor(annotated_bgr, cv2.COLOR_BGR2RGB)
 
@@ -376,7 +385,7 @@ with tab_inspect:
             if detections:
                 st.dataframe(pd.DataFrame(detections), use_container_width=True, hide_index=True)
             else:
-                st.info("No objects detected above the selected confidence threshold.")
+                st.info("No objects detected above the configured confidence threshold.")
 
             # if retrieved_ctx:
             #     with st.expander("🔎 View FAISS Semantic Search Matches (RAG Details)"):
